@@ -101,18 +101,27 @@ struct ChatSidebar: View {
 }
 
 private struct SidebarSettingsFooter: View {
+	@State private var isHovering = false
+
 	var body: some View {
 		VStack(spacing: 0) {
 			Divider()
+				.padding(.horizontal, 12)
 			SettingsLink {
 				Label("Settings…", systemImage: "gearshape")
 					.frame(maxWidth: .infinity, alignment: .leading)
-					.padding(.horizontal, 12)
-					.padding(.vertical, 8)
-					.contentShape(.rect)
+					.padding(.horizontal, 10)
+					.padding(.vertical, 7)
+					.background(Color.primary.opacity(isHovering ? 0.08 : 0), in: .rect(cornerRadius: 8))
+					.contentShape(.rect(cornerRadius: 8))
 			}
 			.buttonStyle(.plain)
-			.foregroundStyle(.secondary)
+			.foregroundStyle(isHovering ? .primary : .secondary)
+			.onHover { isHovering = $0 }
+			.animation(.easeOut(duration: 0.12), value: isHovering)
+			.padding(.horizontal, 10)
+			.padding(.top, 6)
+			.padding(.bottom, 10)
 			.help("Open Settings")
 		}
 	}

@@ -25,13 +25,21 @@ struct AppMark: View {
 	var size: CGFloat = 64
 
 	var body: some View {
-		Image(nsImage: NSApplication.shared.applicationIconImage)
-			.resizable()
-			.scaledToFit()
-			// macOS adds a transparent margin around an app icon; the visible icon fills 206 of 256 points.
-			.frame(width: size * 256 / 206, height: size * 256 / 206)
-			.frame(width: size, height: size)
-			.accessibilityHidden(true)
+		if let icon = Bundle.main.image(forResource: "AppIcon") ?? NSApplication.shared.applicationIconImage {
+			let cornerRadius = size * 0.225
+			Image(nsImage: icon)
+				.resizable()
+				.interpolation(.high)
+				.scaledToFit()
+				.frame(width: size, height: size)
+				.clipShape(.rect(cornerRadius: cornerRadius))
+				.overlay {
+					RoundedRectangle(cornerRadius: cornerRadius)
+						.strokeBorder(.white.opacity(0.12))
+				}
+				.shadow(color: .black.opacity(0.18), radius: size * 0.08, y: size * 0.04)
+				.accessibilityHidden(true)
+		}
 	}
 }
 
