@@ -116,7 +116,7 @@ final class FileChangeMonitor: @unchecked Sendable {
 		}
 		let source = DispatchSource.makeFileSystemObjectSource(
 			fileDescriptor: descriptor,
-			eventMask: [.write, .extend, .attrib, .delete, .rename, .revoke, .link],
+			eventMask: [.write, .extend, .delete, .rename, .revoke, .link],
 			queue: queue
 		)
 		source.setEventHandler { [weak self] in
@@ -160,8 +160,11 @@ final class WakeSignal: @unchecked Sendable {
 		guard deadline > now else { return }
 
 		let sleepTask = Task { [weak self] in
-			try? await Task.sleep(until: deadline, clock: .continuous)
-			self?.signal()
+			do {
+				try await Task.sleep(until: deadline, clock: .continuous)
+				guard !Task.isCancelled else { return }
+				self?.signal()
+			} catch {}
 		}
 		defer { sleepTask.cancel() }
 
