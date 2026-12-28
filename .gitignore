@@ -1,0 +1,11 @@
+# Local signing overrides
+Config/Local.xcconfig
+
+# Xcode user state & build artifacts
+xcuserdata/
+*.xcworkspace/xcuserdata/
+DerivedData/
+.build/
+
+# macOS metadata
+.DS_Store

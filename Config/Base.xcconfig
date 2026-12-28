@@ -1,0 +1,13 @@
+// Default open-source signing and bundle configuration.
+// Works out of the box with no Apple Developer account ("Sign to Run Locally").
+// To customize signing or bundle ID locally, copy Local.xcconfig.example to
+// Local.xcconfig (which is gitignored) and edit it.
+
+CODE_SIGN_STYLE = Automatic
+DEVELOPMENT_TEAM =
+CODE_SIGN_IDENTITY = -
+
+APP_BUNDLE_IDENTIFIER = ca.aigstudio.backchannelapp
+
+// Optional local overrides (gitignored; silently skipped if absent)
+#include? "Local.xcconfig"

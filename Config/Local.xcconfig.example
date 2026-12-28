@@ -1,0 +1,11 @@
+// Optional local signing overrides.
+// Copy this file to Local.xcconfig (in this same Config/ folder) if you want
+// to sign with your own Apple Developer Team or customize the bundle ID.
+// Local.xcconfig is listed in .gitignore and will not be committed.
+//
+// If you just want to build and run locally, you do NOT need this file —
+// Base.xcconfig defaults to ad-hoc signing ("Sign to Run Locally").
+
+// DEVELOPMENT_TEAM = YOUR_TEAM_ID
+// CODE_SIGN_IDENTITY = Apple Development
+// APP_BUNDLE_IDENTIFIER = com.example.BackChannel
