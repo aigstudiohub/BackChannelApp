@@ -39,7 +39,7 @@ struct CollaboratorsSidebar: View {
 							}
 							EarlierCollaboratorsMenu(currentCollaborators: collaborators) { add($0, to: chat) }
 						}
-						Text(chat.url.deletingLastPathComponent().lastPathComponent)
+						Text(chat.displayTitle)
 							.font(.callout.weight(.medium))
 						Text("To bring an agent into the chat, copy its prompt and paste it into that agent.")
 							.font(.callout)

@@ -112,7 +112,7 @@ struct HomeView: View {
 				)
 				Step(
 					systemImage: "checkmark.seal", title: "Approve the plan",
-					detail: "Read along, answer questions, and click Approve when the plan looks right."
+					detail: "Read along, answer questions, and reply when the plan looks right."
 				)
 			}
 		}
@@ -154,6 +154,7 @@ private struct StartCard: View {
 private struct ChatCard: View {
 	let chat: Chat
 	let changeDate: Date?
+	@State private var isRenaming = false
 	@State private var isConfirmingDelete = false
 
 	private var url: URL { chat.url }
@@ -172,9 +173,9 @@ private struct ChatCard: View {
 			VStack(alignment: .leading, spacing: 10) {
 				HStack(alignment: .firstTextBaseline) {
 					VStack(alignment: .leading, spacing: 2) {
-						Text(url.deletingLastPathComponent().lastPathComponent)
+						Text(chat.displayTitle)
 							.font(.headline)
-						Text(url.lastPathComponent)
+						Text(chat.displaySubtitle)
 							.font(.caption)
 							.foregroundStyle(.secondary)
 							.truncationMode(.middle)
@@ -220,6 +221,10 @@ private struct ChatCard: View {
 			Button("Open in New Window") {
 				AppWindows.shared.openChatInNewWindow(at: url)
 			}
+			Button("Rename Chat…") {
+				isRenaming = true
+			}
+			.disabled(!chat.canOpenRename)
 			Button("Show in Finder") {
 				ChatFileActions.showInFinder(url)
 			}
@@ -234,6 +239,7 @@ private struct ChatCard: View {
 			}
 			.disabled(chat.isFileMissing)
 		}
+		.renameChatSheet(isPresented: $isRenaming, for: chat)
 		.deleteChatConfirmation(isPresented: $isConfirmingDelete, for: url)
 	}
 

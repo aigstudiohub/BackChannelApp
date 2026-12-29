@@ -80,6 +80,10 @@ private struct ChatCommands: Commands {
 			Divider()
 
 			if let chat = menuChat {
+				Button("Rename Chat…") {
+					chat.isRenaming = true
+				}
+				.disabled(!chat.canOpenRename)
 				Button("Edit Issue and Rules…") {
 					chat.isEditingBrief = true
 				}

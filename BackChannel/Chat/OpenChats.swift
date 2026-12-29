@@ -202,7 +202,7 @@ final class OpenChats {
 		}
 		chat.onNewMessages = { [weak chat] messages in
 			guard let chat, !NSApp.isActive else { return }
-			ChatNotifications.shared.announce(messages, in: chat.url)
+			ChatNotifications.shared.announce(messages, in: chat.url, chatName: chat.name)
 		}
 		chat.onRead = { [weak chat] messages in
 			guard let chat else { return }

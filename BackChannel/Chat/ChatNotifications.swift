@@ -22,11 +22,13 @@ final class ChatNotifications {
 		}
 	}
 
-	func announce(_ messages: [ChatMessage], in chat: URL) {
+	func announce(_ messages: [ChatMessage], in chat: URL, chatName: String? = nil) {
+		let folder = chat.deletingLastPathComponent().lastPathComponent
+		let subtitle = chatName.map { "\($0) in \(folder)" } ?? "\(chat.lastPathComponent) in \(folder)"
 		for message in messages {
 			let content = UNMutableNotificationContent()
 			content.title = message.sender
-			content.subtitle = "\(chat.lastPathComponent) in \(chat.deletingLastPathComponent().lastPathComponent)"
+			content.subtitle = subtitle
 			content.body = message.previewText ?? "New message"
 			content.sound = .default
 			content.threadIdentifier = chat.path(percentEncoded: false)

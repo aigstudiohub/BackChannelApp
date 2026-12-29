@@ -38,6 +38,11 @@ final class AgentStatusMonitor {
 		refresh()
 	}
 
+	func hasConnectedAgents(in chat: Chat) -> Bool {
+		let chatPath = chat.url.canonicalFileURL.path(percentEncoded: false)
+		return statuses.contains { $0.chatPath == chatPath }
+	}
+
 	func state(for collaborator: Collaborator, in chat: Chat) -> AgentStatus.State? {
 		let chatPath = chat.url.canonicalFileURL.path(percentEncoded: false)
 		let matching = statuses.filter { status in

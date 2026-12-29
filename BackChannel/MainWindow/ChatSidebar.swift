@@ -130,22 +130,36 @@ private struct SidebarSettingsFooter: View {
 private struct ChatListRow: View {
 	let chat: Chat
 	let changeDate: Date?
+	@State private var isRenaming = false
 	@State private var isConfirmingDelete = false
 
 	var body: some View {
 		HStack(spacing: 4) {
-			ChatRow(url: chat.url, isFileMissing: chat.isFileMissing, isWatching: chat.isWatching, changeDate: changeDate)
+			ChatRow(
+				title: chat.displayTitle,
+				subtitle: chat.displaySubtitle,
+				url: chat.url,
+				isFileMissing: chat.isFileMissing,
+				isWatching: chat.isWatching,
+				changeDate: changeDate
+			)
 				.frame(maxWidth: .infinity, alignment: .leading)
 			EllipsisMenu(size: 22, help: "Watch, export, close or delete this chat") { actions }
 		}
 		.badge(chat.badgeCount)
 		.contextMenu { actions }
+		.renameChatSheet(isPresented: $isRenaming, for: chat)
 		.deleteChatConfirmation(isPresented: $isConfirmingDelete, for: chat.url)
 	}
 
 	@ViewBuilder
 	private var actions: some View {
 		OpenElsewhereButtons(chat: chat)
+		Divider()
+		Button("Rename Chat…") {
+			isRenaming = true
+		}
+		.disabled(!chat.canOpenRename)
 		Divider()
 		ChatFollowCommands(chat: chat)
 		Divider()
@@ -181,6 +195,8 @@ private struct OpenElsewhereButtons: View {
 
 /// A chat by its project folder, because most chat files have the same name, with the time the file last changed.
 private struct ChatRow: View {
+	let title: String
+	let subtitle: String
 	let url: URL
 	let isFileMissing: Bool
 	let isWatching: Bool
@@ -189,7 +205,7 @@ private struct ChatRow: View {
 	var body: some View {
 		VStack(alignment: .leading, spacing: 2) {
 			HStack(alignment: .firstTextBaseline, spacing: 6) {
-				Text(url.deletingLastPathComponent().lastPathComponent)
+				Text(title)
 					.fontWeight(.medium)
 				Spacer(minLength: 0)
 				if !isWatching {
@@ -207,7 +223,7 @@ private struct ChatRow: View {
 						.layoutPriority(1)
 				}
 			}
-			Text(url.lastPathComponent)
+			Text(subtitle)
 				.font(.caption)
 				.foregroundStyle(.secondary)
 				.truncationMode(.middle)

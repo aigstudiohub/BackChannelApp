@@ -27,6 +27,7 @@ struct NewChatView: View {
 
 			Form {
 				Section {
+					TextField("Name", text: $draft.name, prompt: Text("Optional"))
 					LabeledContent("Project folder") {
 						HStack {
 							Text(draft.folder?.abbreviatedPath ?? "None")

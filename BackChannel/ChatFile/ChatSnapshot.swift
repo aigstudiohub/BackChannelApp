@@ -34,6 +34,8 @@ nonisolated struct ChatIntroduction: Equatable, Sendable {
 
 /// A chat file as it was at one moment.
 nonisolated struct ChatSnapshot: Equatable, Sendable {
+	/// The chat's custom name from its leading `# Heading`, or `nil` when unnamed.
+	let name: String?
 	let introduction: ChatIntroduction?
 	/// The issue and the project's rules, with every update from the messages.
 	let brief: ChatBrief

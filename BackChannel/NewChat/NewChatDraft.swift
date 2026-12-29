@@ -23,6 +23,9 @@ final class NewChatDraft {
 	}
 	/// The collaborator that changes the code once you've approved a plan, or `nil` to decide in the chat.
 	var editorID: Collaborator.ID?
+	var name = "" {
+		didSet { suggestFileName() }
+	}
 	var issue = "" {
 		didSet { suggestFileName() }
 	}
@@ -175,6 +178,7 @@ final class NewChatDraft {
 		let headings = headingNames.map { name in "`### \(name), 14:30`" }
 
 		var values: [ChatTemplate.Field: String] = [:]
+		values[.title] = ChatFileTitle.customName(from: name) ?? ChatFileTitle.defaultHeading
 		values[.file] = fileName
 		values[.participants] = names.joined(separator: ", ")
 		values[.collaborators] = collaborators.map { Self.listItem(for: $0) }.joined(separator: "\n")
@@ -228,14 +232,22 @@ final class NewChatDraft {
 
 	private func suggestFileName() {
 		guard fileName == suggestedFileName, let folder else { return }
-		suggestedFileName = Self.availableFileName(in: folder, issue: issue)
+		suggestedFileName = Self.availableFileName(in: folder, name: name, issue: issue)
 		fileName = suggestedFileName
 	}
 
-	static func availableFileName(in folder: URL, issue: String) -> String {
+	static func availableFileName(in folder: URL, name: String = "", issue: String) -> String {
 		func isAvailable(_ name: String) -> Bool {
 			!FileManager.default.fileExists(atPath: folder.appending(path: name).path(percentEncoded: false))
 		}
+		let nameTopic = Self.topic(from: name)
+		if !nameTopic.isEmpty {
+			let base = "DISCUSSION-\(nameTopic)"
+			if isAvailable("\(base).md") { return "\(base).md" }
+			let number = (2...).first { isAvailable("\(base)-\($0).md") } ?? 2
+			return "\(base)-\(number).md"
+		}
+
 		let defaultName = "DISCUSSION.md"
 		if isAvailable(defaultName) { return defaultName }
 

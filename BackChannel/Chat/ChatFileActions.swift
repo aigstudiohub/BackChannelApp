@@ -54,7 +54,7 @@ enum ChatFileActions {
 	static func exportCopy(of chat: Chat) {
 		let url = chat.url
 		let names = chat.senderNames
-		guard let destination = chooseDestination(for: url, fileExtension: "md") else { return }
+		guard let destination = chooseDestination(for: chat, fileExtension: "md") else { return }
 		Task {
 			do {
 				try await ChatFileCopy.copy(url, to: destination, names: names)
@@ -66,8 +66,8 @@ enum ChatFileActions {
 
 	/// Exports the messages in the format of a Claude Code session, which AI Session Viewer can open.
 	static func exportConversation(_ chat: Chat) {
-		guard let destination = chooseDestination(for: chat.url, fileExtension: "jsonl") else { return }
-		let url = chat.url
+		guard let destination = chooseDestination(for: chat, fileExtension: "jsonl") else { return }
+		let title = exportTitle(for: chat)
 		let messages = chat.messages.map { message in
 			ConversationExport.Message(
 				sender: message.sender,
@@ -78,7 +78,7 @@ enum ChatFileActions {
 		}
 		Task {
 			do {
-				let export = ConversationExport(title: name(for: url), messages: messages)
+				let export = ConversationExport(title: title, messages: messages)
 				try await export.write(to: destination)
 			} catch {
 				show(error, title: "The Conversation Wasn’t Exported")
@@ -86,22 +86,29 @@ enum ChatFileActions {
 		}
 	}
 
-	/// The project folder and the file, because most chat files have the same name.
-	private static func name(for url: URL) -> String {
-		"\(url.deletingLastPathComponent().lastPathComponent) \(url.deletingPathExtension().lastPathComponent)"
+	/// The project folder and the chat name (or file name), because most chat files have the same name.
+	private static func exportTitle(for chat: Chat) -> String {
+		chat.name.map { "\(chat.folderName) \($0)" }
+			?? "\(chat.folderName) \(chat.url.deletingPathExtension().lastPathComponent)"
 	}
 
-	private static func chooseDestination(for url: URL, fileExtension: String) -> URL? {
+	private static func exportFileName(for chat: Chat) -> String {
+		exportTitle(for: chat)
+			.replacingOccurrences(of: "/", with: "-")
+			.replacingOccurrences(of: ":", with: "-")
+	}
+
+	private static func chooseDestination(for chat: Chat, fileExtension: String) -> URL? {
 		let panel = NSSavePanel()
 		panel.prompt = "Export"
 		panel.nameFieldLabel = "Export As:"
-		panel.nameFieldStringValue = "\(name(for: url)).\(fileExtension)"
+		panel.nameFieldStringValue = "\(exportFileName(for: chat)).\(fileExtension)"
 		panel.allowedContentTypes = [UTType(filenameExtension: fileExtension)].compactMap(\.self)
 		panel.canCreateDirectories = true
 		guard panel.runModal() == .OK, let destination = panel.url else { return nil }
 
 		// Exporting over an open chat would rewrite its file, which nothing in this app may do.
-		let chatURLs = [url] + OpenChats.shared.chats.map(\.url)
+		let chatURLs = [chat.url] + OpenChats.shared.chats.map(\.url)
 		let chatFiles = Set(chatURLs.compactMap { FileIdentity(path: $0.path(percentEncoded: false)) })
 		if let existingFile = FileIdentity(path: destination.path(percentEncoded: false)), chatFiles.contains(existingFile) {
 			show(ChatFileCopy.Failure.destinationIsOpenChat, title: "This File Can’t Be Replaced")

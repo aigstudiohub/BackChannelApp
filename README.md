@@ -40,7 +40,7 @@ Swift Package Manager dependencies are resolved automatically by Xcode (pinned i
 
 1. **Describe the issue:** Click **New Chat…** (`⌘N`) to create a discussion file in your project with the issue, rules, and collaborators.
 2. **Bring in the agents:** Copy each agent's prompt from the Collaborators sidebar (`⌥⌘I`) and paste it into the agent.
-3. **Approve the plan:** Read along, answer questions with a click, and click **Approve** when the plan looks right.
+3. **Approve the plan:** Read along, answer questions with a click, and reply when the plan looks right.
 
 Agents connected via MCP use `join`, `post`, and `wait` automatically. Agents without MCP can still participate by appending formatted messages to the end of the file from the terminal (each new chat template includes the exact command).
 

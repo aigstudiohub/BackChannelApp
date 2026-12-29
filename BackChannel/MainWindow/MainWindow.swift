@@ -37,8 +37,8 @@ struct MainWindow: View {
 						}
 					}
 					if let chat = onlyShownChat {
-						ToolbarItemGroup(placement: .primaryAction) {
-							ChatActions(chat: chat)
+						ToolbarItem(placement: .primaryAction) {
+							EndDiscussionButton(chat: chat)
 								.id(chat.id)
 						}
 					}
@@ -84,8 +84,8 @@ struct MainWindow: View {
 						.frame(minWidth: columns.count == 1 ? 460 : 320, maxWidth: .infinity)
 				}
 			}
-			.navigationTitle(selectedChat.url.deletingLastPathComponent().lastPathComponent)
-			.navigationSubtitle(selectedChat.url.lastPathComponent)
+			.navigationTitle(selectedChat.displayTitle)
+			.navigationSubtitle(selectedChat.displaySubtitle)
 			.toolbar(removing: onlyShownChat == nil ? nil : .title)
 		} else {
 			HomeView()

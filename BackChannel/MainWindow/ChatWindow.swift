@@ -41,8 +41,8 @@ struct ChatWindow: View {
 	@ViewBuilder
 	private func content(for chat: Chat) -> some View {
 		ChatColumn(chat: chat, isSelected: true, isAlone: true)
-			.navigationTitle(chat.url.deletingLastPathComponent().lastPathComponent)
-			.navigationSubtitle(chat.url.lastPathComponent)
+			.navigationTitle(chat.displayTitle)
+			.navigationSubtitle(chat.displaySubtitle)
 			.toolbar(removing: .title)
 			.environment(\.collaboratorsVisibility, $isShowingCollaborators)
 			.focusedSceneValue(\.collaboratorsVisibility, $isShowingCollaborators)
@@ -56,7 +56,7 @@ struct ChatWindow: View {
 					ChatFollowControls(chat: chat)
 				}
 				ToolbarItemGroup(placement: .primaryAction) {
-					ChatActions(chat: chat)
+					EndDiscussionButton(chat: chat)
 					CollaboratorsToggle(isOn: $isShowingCollaborators)
 				}
 			}

@@ -4,6 +4,7 @@ import Foundation
 /// The text that a new chat starts from, with a `{{NAME}}` for everything that differs between chats.
 nonisolated struct ChatTemplate: Sendable {
 	nonisolated enum Field: String, Sendable {
+		case title = "TITLE"
 		case file = "FILE"
 		case participants = "PARTICIPANTS"
 		case collaborators = "COLLABORATORS"
@@ -16,7 +17,7 @@ nonisolated struct ChatTemplate: Sendable {
 	}
 
 	static let discussion = ChatTemplate(text: """
-		# Discussion
+		# {{TITLE}}
 
 		{{PARTICIPANTS}} and the user work through one issue here. The user posts as {{USER}} and can post at any time. The user's messages come first.
 

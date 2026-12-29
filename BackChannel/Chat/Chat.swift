@@ -16,10 +16,13 @@ final class Chat: Identifiable {
 
 	let find = ChatFind()
 	private(set) var url: URL
+	private(set) var name: String?
 	private(set) var introduction: ChatIntroduction?
 	private(set) var brief = ChatBrief()
 	/// Whether the window shows the form for the issue and the project rules.
 	var isEditingBrief = false
+	/// Whether the window shows the dialog to rename this chat.
+	var isRenaming = false
 	private(set) var messages: [ChatMessage] = []
 	/// When each message was posted, in the same order.
 	private(set) var messageDates: [MessageDate] = []
@@ -248,6 +251,9 @@ final class Chat: Identifiable {
 	private func show(_ snapshot: ChatSnapshot) {
 		let previousCount = messages.count
 		let hadUnreadMessages = unreadCount > 0
+		if name != snapshot.name {
+			name = snapshot.name
+		}
 		if introduction != snapshot.introduction {
 			introduction = snapshot.introduction
 		}
@@ -627,10 +633,6 @@ final class Chat: Identifiable {
 	// MARK: Posting
 
 	/// The last message from someone else, which is what an approval refers to.
-	var lastAgentMessage: ChatMessage? {
-		messages.last { !identity.isUser($0.sender) }
-	}
-
 	var canPost: Bool {
 		hasLoaded && !isFileMissing && !isPosting
 	}
@@ -649,15 +651,44 @@ final class Chat: Identifiable {
 		}
 	}
 
-	func approve() async {
-		guard let lastAgentMessage else { return }
-		await post(
-			"Approved. Go ahead with the plan. This covers everything posted up to \(lastAgentMessage.sender)’s message at \(lastAgentMessage.time)."
-		)
-	}
-
 	func endDiscussion() async {
 		await post("The discussion is over. You can stop waiting for messages.")
+	}
+
+	/// The project folder's name.
+	var folderName: String {
+		url.deletingLastPathComponent().lastPathComponent
+	}
+
+	/// The primary title shown for this chat: its custom name, or the project folder when unnamed.
+	var displayTitle: String {
+		name ?? folderName
+	}
+
+	/// The secondary line shown under `displayTitle`: `"ProjectFolder · File.md"` when named, or `"File.md"` when unnamed.
+	var displaySubtitle: String {
+		if name != nil {
+			"\(folderName) · \(url.lastPathComponent)"
+		} else {
+			url.lastPathComponent
+		}
+	}
+
+	/// Whether any MCP agent is currently connected to this chat.
+	var hasConnectedAgents: Bool {
+		AgentStatusMonitor.shared.hasConnectedAgents(in: self)
+	}
+
+	/// Whether the rename dialog can be opened for this chat.
+	var canOpenRename: Bool {
+		hasLoaded && !isFileMissing
+	}
+
+	func rename(to newName: String) async throws {
+		guard !isPosting else { throw ChatFileTitle.Failure.busy }
+		guard !hasConnectedAgents else { throw ChatFileTitle.Failure.agentsConnected }
+		try await ChatFileTitle.rename(to: newName, in: url)
+		await reloadNow()
 	}
 
 	/// Posts what's different in the issue and the project rules.

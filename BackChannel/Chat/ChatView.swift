@@ -39,6 +39,7 @@ struct ChatColumn: View {
 		.sheet(isPresented: $chat.isEditingBrief) {
 			BriefEditor(chat: chat)
 		}
+		.renameChatSheet(isPresented: $chat.isRenaming, for: chat)
 		.environment(chat)
 		.environment(\.chatFolder, chat.url.deletingLastPathComponent())
 		.simultaneousGesture(TapGesture().onEnded(select))
@@ -65,7 +66,7 @@ struct ChatColumn: View {
 					.controlSize(.small)
 					.fixedSize()
 			}
-			ChatActions(chat: chat)
+			EndDiscussionButton(chat: chat)
 				.controlSize(.small)
 				.fixedSize()
 			IconButton(title: "Close Pane", systemImage: "xmark", help: "Close this pane and keep the chat open") {
@@ -84,18 +85,12 @@ struct ChatColumn: View {
 	}
 }
 
-/// The buttons that post a ready-made message.
-struct ChatActions: View {
+/// Posts a message telling the agents that the discussion is over.
+struct EndDiscussionButton: View {
 	let chat: Chat
 	@State private var isConfirmingEnd = false
 
 	var body: some View {
-		Button("Approve") {
-			Task { await chat.approve() }
-		}
-		.help("Post that you approve the plan")
-		.disabled(!chat.canPost || chat.lastAgentMessage == nil)
-
 		Button("End Discussion") {
 			isConfirmingEnd = true
 		}
@@ -119,9 +114,9 @@ struct ChatTitle: View {
 	var body: some View {
 		HStack(spacing: 8) {
 			VStack(alignment: .leading, spacing: 1) {
-				Text(chat.url.deletingLastPathComponent().lastPathComponent)
+				Text(chat.displayTitle)
 					.fontWeight(.semibold)
-				Text(chat.url.lastPathComponent)
+				Text(chat.displaySubtitle)
 					.font(.caption)
 					.foregroundStyle(.secondary)
 					.truncationMode(.middle)
@@ -130,6 +125,10 @@ struct ChatTitle: View {
 			.help(chat.url.abbreviatedPath)
 
 			EllipsisMenu(help: "Watch, share, export or delete this chat") {
+				Button("Rename Chat…") {
+					chat.isRenaming = true
+				}
+				.disabled(!chat.canOpenRename)
 				Button("Edit Issue and Rules…") {
 					chat.isEditingBrief = true
 				}

@@ -11,6 +11,12 @@ nonisolated enum ChatFileLock {
 		try withLock(on: url, openFlags: O_RDWR | O_APPEND | O_CLOEXEC, lockOperation: LOCK_EX, body)
 	}
 
+	/// Opens an existing file for read/write (without `O_APPEND`), acquires an exclusive `flock`, verifies its inode
+	/// still matches the path, and invokes `body` with the locked descriptor.
+	static func withExclusiveRewriteLock<T>(on url: URL, _ body: (Int32) throws -> T) throws -> T {
+		try withLock(on: url, openFlags: O_RDWR | O_CLOEXEC, lockOperation: LOCK_EX, body)
+	}
+
 	/// Opens an existing file read-only, acquires a shared `flock`, verifies its inode still matches
 	/// the path, and invokes `body` with the locked descriptor.
 	static func withSharedLock<T>(on url: URL, _ body: (Int32) throws -> T) throws -> T {

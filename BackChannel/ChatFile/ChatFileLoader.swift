@@ -87,9 +87,10 @@ actor ChatFileLoader {
 			)
 		}
 
+		let name = ChatFileTitle.name(in: transcript.introduction)
 		parsedBlocks = cache.current
 		parsedFolder = folder
-		return ChatSnapshot(introduction: introduction, brief: brief, messages: messages, changeDate: changeDate)
+		return ChatSnapshot(name: name, introduction: introduction, brief: brief, messages: messages, changeDate: changeDate)
 	}
 
 	/// Leaves out the Messages heading at the end, because the messages follow anyway.
