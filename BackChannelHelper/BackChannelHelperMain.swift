@@ -48,7 +48,7 @@ enum BackChannelHelperMain {
 
 		let session = BackchannelSession(statusWriter: statusWriter)
 		let server = Server(
-			info: Implementation(name: "backchannel", version: "1.0.0", title: "BackChannel"),
+			info: Implementation(name: "backchannel", version: "0.1.0", title: "BackChannel"),
 			instructions: "Use join once with the chat file path and your name, post to send messages safely under the file lock, and wait to listen for new replies."
 		)
 
