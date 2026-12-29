@@ -3,7 +3,7 @@ import Darwin
 import Foundation
 
 /// Copies the bundled `backchannel-mcp` helper into `~/Library/Application Support/Backchannel/backchannel-mcp`
-/// so agents keep working even if Backchannel.app is moved or rebuilt.
+/// so agents keep working even if BackChannel.app is moved or rebuilt.
 enum HelperInstaller {
 	enum Failure: LocalizedError {
 		case bundledHelperMissing
@@ -11,7 +11,7 @@ enum HelperInstaller {
 		var errorDescription: String? {
 			switch self {
 				case .bundledHelperMissing:
-					"The Backchannel helper binary isn’t inside the app bundle. Build Backchannel in Xcode first."
+					"The BackChannel helper binary isn’t inside the app bundle. Build BackChannel in Xcode first."
 			}
 		}
 	}

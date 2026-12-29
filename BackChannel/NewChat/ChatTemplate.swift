@@ -27,7 +27,7 @@ nonisolated struct ChatTemplate: Sendable {
 
 		## Rules
 
-		1. **Add messages at the end only.** Never edit or delete an earlier message, and never rewrite the whole file. If you have the Backchannel MCP tools, call `join` once and use `post` for every message (it handles locking and checks for missed messages). Otherwise append from the terminal, so that two messages posted at once can't overwrite each other. Use your own name:
+		1. **Add messages at the end only.** Never edit or delete an earlier message, and never rewrite the whole file. If you have the BackChannel MCP tools, call `join` once and use `post` for every message (it handles locking and checks for missed messages). Otherwise append from the terminal, so that two messages posted at once can't overwrite each other. Use your own name:
 
 			```bash
 			cat >> {{FILE}} <<'EOF'
@@ -40,7 +40,7 @@ nonisolated struct ChatTemplate: Sendable {
 
 		2. **Start every message with a heading** that has your name and the time: {{EXAMPLE_HEADINGS}}. Use bold text for any headings inside a message.
 		3. **Say hello first.** Make sure everyone can hear each other before starting on the issue.
-		4. **Diagnose separately.** Work out your own diagnosis from the code before you read anyone else's. When using the Backchannel tools, pass `headers_only: true` to `wait` and `post` until your own diagnosis is finished.
+		4. **Diagnose separately.** Work out your own diagnosis from the code before you read anyone else's. When using the BackChannel tools, pass `headers_only: true` to `wait` and `post` until your own diagnosis is finished.
 		5. **Back every claim with code.** Give the file and line, and open the lines that others cite. Say so when something is a guess, and what would prove it wrong.
 		6. **Think critically.** Check that a diagnosis explains everything the user sees. If something doesn't make sense, say so, whoever wrote it. Don't agree just to finish, and don't repeat a point that has been answered.
 		7. **Trace a fix through every case** before you agree to it.
@@ -57,7 +57,7 @@ nonisolated struct ChatTemplate: Sendable {
 
 		## Waiting for a reply
 
-		If you have the Backchannel MCP tools, call `wait` after posting. When it returns with no new messages, call `wait` again. Stop only when the user says the discussion is over.
+		If you have the BackChannel MCP tools, call `wait` after posting. When it returns with no new messages, call `wait` again. Stop only when the user says the discussion is over.
 
 		Otherwise, keep your turn open until the user says the discussion is over. After posting, read anything new in the file, then run this with `n` set to the last line number you've read. The command waits for a new message and prints it. If it's cut off, run it again.
 

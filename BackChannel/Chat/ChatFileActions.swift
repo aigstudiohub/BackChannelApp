@@ -137,7 +137,7 @@ nonisolated enum ChatFileCopy {
 		var errorDescription: String? {
 			switch self {
 				case .destinationIsOpenChat:
-					"A chat that’s open in Backchannel uses this file. Export with another name."
+					"A chat that’s open in BackChannel uses this file. Export with another name."
 			}
 		}
 	}

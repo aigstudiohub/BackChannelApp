@@ -193,7 +193,7 @@ enum ChatPrompt {
 		}
 		let introduction = "You are \(collaborator.chatName).\(others) I post in the file as \(userName)."
 		let start = "Join the discussion at \(path). \(introduction)"
-		let toolsNote = "If you have the Backchannel MCP tools (`join`, `post`, `wait`), call `join` with `file: \"\(path)\"`, `name: \"\(collaborator.chatName)\"`, and your `model` (plus `effort` if known), follow the rules in the chat, and use `post` and `wait` for every message and wait (calling `wait` again when it returns with no new messages). Otherwise, read \(path) and follow its rules; if you have the agent-discussion skill, use it to watch the file."
+		let toolsNote = "If you have the BackChannel MCP tools (`join`, `post`, `wait`), call `join` with `file: \"\(path)\"`, `name: \"\(collaborator.chatName)\"`, and your `model` (plus `effort` if known), follow the rules in the chat, and use `post` and `wait` for every message and wait (calling `wait` again when it returns with no new messages). Otherwise, read \(path) and follow its rules; if you have the agent-discussion skill, use it to watch the file."
 		let closing = "The file is already set up, so don’t create or copy another one. Where the skill and the file’s rules differ, follow the file. Say hello first, then keep waiting for messages and answering them until I say the discussion is over."
 		let prompt = "\(start) \(toolsNote) \(closing)"
 		return explainsQuestions ? prompt + "\n\n" + questionInstructions : prompt

@@ -8,7 +8,7 @@ struct BackChannelApp: App {
 	var body: some Scene {
 		// The window for every chat. Not a DocumentGroup: a document app saves a file by rewriting it, and nothing here
 		// may do that.
-		Window("Backchannel", id: AppWindows.mainWindowID) {
+		Window("BackChannel", id: AppWindows.mainWindowID) {
 			MainWindow()
 		}
 		.defaultSize(width: 1080, height: 760)

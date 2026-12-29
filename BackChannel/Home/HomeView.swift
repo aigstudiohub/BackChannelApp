@@ -33,6 +33,7 @@ struct HomeView: View {
 					chatSection(chats)
 				}
 				HomeAgentsSection()
+				Divider()
 				steps
 			}
 			.frame(maxWidth: 860, alignment: .leading)
@@ -53,7 +54,7 @@ struct HomeView: View {
 		HStack(spacing: 18) {
 			AppMark(size: 68)
 			VStack(alignment: .leading, spacing: 5) {
-				Text("Backchannel")
+				Text("BackChannel")
 					.font(.system(size: 30, weight: .bold))
 				Text("You and your agents, working through one issue together.")
 					.font(.title3)
@@ -71,7 +72,7 @@ struct HomeView: View {
 
 	@ViewBuilder
 	private var startCards: some View {
-		LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), spacing: 14)], spacing: 14) {
+		HStack(spacing: 14) {
 			StartCard(
 				title: "New Chat…", detail: "Describe an issue and choose who works on it.", systemImage: "square.and.pencil"
 			) {
@@ -81,6 +82,7 @@ struct HomeView: View {
 				windows.chooseChat()
 			}
 		}
+		.fixedSize(horizontal: false, vertical: true)
 	}
 
 	@ViewBuilder
@@ -104,7 +106,7 @@ struct HomeView: View {
 			LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 22, alignment: .top)], alignment: .leading, spacing: 18) {
 				Step(
 					systemImage: "text.bubble", title: "Describe the issue",
-					detail: "Backchannel creates a discussion file in your project."
+					detail: "BackChannel creates a discussion file in your project."
 				)
 				Step(
 					systemImage: "person.2", title: "Bring in the agents",
@@ -146,6 +148,7 @@ private struct StartCard: View {
 				Spacer(minLength: 0)
 			}
 			.padding(14)
+			.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
 		}
 		.buttonStyle(CardButtonStyle())
 	}
@@ -273,14 +276,19 @@ private struct HomeAgentsSection: View {
 					.foregroundStyle(.secondary)
 					.help("Open Settings")
 				}
-				Text("Connect Claude Code and Antigravity so they can join, post and wait directly through Backchannel.")
+				Text("Connect your coding agents so they can join, post and wait directly through BackChannel.")
 					.font(.callout)
 					.foregroundStyle(.secondary)
 					.fixedSize(horizontal: false, vertical: true)
 			}
 			LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), spacing: 14)], spacing: 14) {
-				ForEach(SupportedAgent.allCases) { agent in
+				let connected = SupportedAgent.allCases.filter { connections.isConnected($0) }
+				let available = SupportedAgent.allCases.filter { !connections.isConnected($0) }
+				ForEach(connected) { agent in
 					HomeAgentCard(agent: agent, connections: connections)
+				}
+				if !available.isEmpty {
+					ConnectAgentCard(available: available, connections: connections)
 				}
 			}
 			if let errorMessage = connections.errorMessage {
@@ -302,11 +310,6 @@ private struct HomeAgentsSection: View {
 private struct HomeAgentCard: View {
 	let agent: SupportedAgent
 	let connections: AgentConnectionManager
-	@State private var isConfirmingConnect = false
-
-	private var isConnected: Bool {
-		connections.isConnected(agent)
-	}
 
 	private var isBusy: Bool {
 		connections.isBusy(agent)
@@ -317,15 +320,15 @@ private struct HomeAgentCard: View {
 			VStack(alignment: .leading, spacing: 3) {
 				HStack(spacing: 6) {
 					Circle()
-						.fill(isConnected ? Color.green : Color.secondary.opacity(0.4))
+						.fill(Color.green)
 						.frame(width: 7, height: 7)
 						.accessibilityHidden(true)
 					Text(agent.displayName)
 						.font(.headline)
 				}
-				Text(isConnected ? "Connected" : "Not connected")
+				Text("Connected")
 					.font(.callout)
-					.foregroundStyle(isConnected ? .green : .secondary)
+					.foregroundStyle(.green)
 				Text(agent.settingsDisplayPath)
 					.font(.caption)
 					.foregroundStyle(.secondary)
@@ -333,33 +336,86 @@ private struct HomeAgentCard: View {
 					.lineLimit(1)
 			}
 			Spacer(minLength: 8)
-			if isConnected {
-				Button("Disconnect") {
-					Task { await connections.disconnect(agent) }
+			Button("Disconnect") {
+				Task { await connections.disconnect(agent) }
+			}
+			.disabled(isBusy)
+		}
+		.padding(14)
+		.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+		.background(Color.primary.opacity(0.045), in: .rect(cornerRadius: 12))
+		.overlay {
+			RoundedRectangle(cornerRadius: 12).strokeBorder(Color.primary.opacity(0.08))
+		}
+	}
+}
+
+private struct ConnectAgentCard: View {
+	let available: [SupportedAgent]
+	let connections: AgentConnectionManager
+	@State private var pendingAgent: SupportedAgent?
+
+	private var availableNames: String {
+		available.map(\.displayName).joined(separator: ", ")
+	}
+
+	private var isAnyBusy: Bool {
+		available.contains { connections.isBusy($0) }
+	}
+
+	var body: some View {
+		HStack(alignment: .center, spacing: 12) {
+			VStack(alignment: .leading, spacing: 3) {
+				HStack(spacing: 6) {
+					Image(systemName: "plus.circle")
+						.foregroundStyle(.secondary)
+						.accessibilityHidden(true)
+					Text("Connect Agent")
+						.font(.headline)
 				}
-				.disabled(isBusy)
-			} else {
+				Text(availableNames)
+					.font(.callout)
+					.foregroundStyle(.secondary)
+					.fixedSize(horizontal: false, vertical: true)
+			}
+			Spacer(minLength: 8)
+			if available.count == 1, let single = available.first {
 				Button("Connect…") {
-					isConfirmingConnect = true
+					pendingAgent = single
 				}
-				.disabled(isBusy)
+				.disabled(connections.isBusy(single))
+			} else {
+				Menu("Connect…") {
+					ForEach(available) { agent in
+						Button(agent.displayName) {
+							pendingAgent = agent
+						}
+						.disabled(connections.isBusy(agent))
+					}
+				}
+				.fixedSize()
+				.disabled(isAnyBusy)
 			}
 		}
 		.padding(14)
-		.frame(maxWidth: .infinity, alignment: .leading)
+		.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
 		.background(Color.primary.opacity(0.045), in: .rect(cornerRadius: 12))
 		.overlay {
 			RoundedRectangle(cornerRadius: 12).strokeBorder(Color.primary.opacity(0.08))
 		}
 		.confirmationDialog(
-			"Connect \(agent.displayName) to Backchannel?",
-			isPresented: $isConfirmingConnect
-		) {
+			pendingAgent.map { "Connect \($0.displayName) to BackChannel?" } ?? "",
+			isPresented: Binding(
+				get: { pendingAgent != nil },
+				set: { if !$0 { pendingAgent = nil } }
+			),
+			presenting: pendingAgent
+		) { agent in
 			Button("Connect") {
 				Task { await connections.connect(agent) }
 			}
 			Button("Cancel", role: .cancel) {}
-		} message: {
+		} message: { agent in
 			Text("\(agent.connectDescription) New sessions pick up the change; open ones may need a restart.")
 		}
 	}

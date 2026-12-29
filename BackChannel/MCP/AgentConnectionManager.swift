@@ -1,10 +1,14 @@
 import Foundation
 import Observation
 
-/// Agents that Backchannel can register its MCP helper with directly from Settings.
+/// Agents that BackChannel can register its MCP helper with directly from Settings.
 enum SupportedAgent: String, CaseIterable, Identifiable {
 	case claudeCode
 	case antigravity
+	case codex
+	case geminiCLI
+	case copilot
+	case cursor
 
 	var id: Self { self }
 
@@ -12,6 +16,10 @@ enum SupportedAgent: String, CaseIterable, Identifiable {
 		switch self {
 			case .claudeCode: "Claude Code"
 			case .antigravity: "Antigravity"
+			case .codex: "Codex"
+			case .geminiCLI: "Gemini CLI"
+			case .copilot: "GitHub Copilot"
+			case .cursor: "Cursor"
 		}
 	}
 
@@ -19,6 +27,10 @@ enum SupportedAgent: String, CaseIterable, Identifiable {
 		switch self {
 			case .claudeCode: "Claude"
 			case .antigravity: "Gemini"
+			case .codex: "Codex"
+			case .geminiCLI: "Gemini CLI"
+			case .copilot: "Copilot"
+			case .cursor: "Cursor"
 		}
 	}
 
@@ -26,20 +38,36 @@ enum SupportedAgent: String, CaseIterable, Identifiable {
 		switch self {
 			case .claudeCode: "~/.claude.json"
 			case .antigravity: "~/.gemini/config/mcp_config.json"
+			case .codex: "~/.codex/config.toml"
+			case .geminiCLI: "~/.gemini/settings.json"
+			case .copilot: "~/.copilot/mcp-config.json"
+			case .cursor: "~/.cursor/mcp.json"
 		}
+	}
+
+	fileprivate var relativeConfigPath: String {
+		String(settingsDisplayPath.dropFirst(2))
 	}
 
 	var connectDescription: String {
 		switch self {
 			case .claudeCode:
-				"Backchannel will run `claude mcp add --scope user` to register the helper in ~/.claude.json. Tool approval permissions aren’t changed."
+				"BackChannel will run `claude mcp add --scope user` to register the helper in ~/.claude.json. Tool approval permissions aren’t changed."
 			case .antigravity:
-				"Backchannel will add a “backchannel” entry to ~/.gemini/config/mcp_config.json, leaving your other servers untouched. Tool approval permissions aren’t changed."
+				"BackChannel will add a “backchannel” entry to ~/.gemini/config/mcp_config.json, leaving your other servers untouched. Tool approval permissions aren’t changed."
+			case .codex:
+				"BackChannel will add a [mcp_servers.backchannel] entry to ~/.codex/config.toml, leaving your other settings untouched. Tool approval permissions aren’t changed."
+			case .geminiCLI:
+				"BackChannel will add a “backchannel” entry to ~/.gemini/settings.json, leaving your other servers untouched. Tool approval permissions aren’t changed."
+			case .copilot:
+				"BackChannel will add a “backchannel” entry to ~/.copilot/mcp-config.json, leaving your other servers untouched. Tool approval permissions aren’t changed."
+			case .cursor:
+				"BackChannel will add a “backchannel” entry to ~/.cursor/mcp.json, leaving your other servers untouched. Tool approval permissions aren’t changed."
 		}
 	}
 }
 
-/// Manages registering and removing the `backchannel` MCP helper for Claude Code and Antigravity.
+/// Manages registering and removing the `backchannel` MCP helper for supported coding agents.
 @Observable
 final class AgentConnectionManager {
 	static let shared = AgentConnectionManager()
@@ -60,14 +88,7 @@ final class AgentConnectionManager {
 	}
 
 	func refresh() {
-		var connected: Set<SupportedAgent> = []
-		if Self.isClaudeConnected() {
-			connected.insert(.claudeCode)
-		}
-		if Self.isAntigravityConnected() {
-			connected.insert(.antigravity)
-		}
-		connectedAgents = connected
+		connectedAgents = Set(SupportedAgent.allCases.filter { Self.isConnected($0) })
 	}
 
 	func connect(_ agent: SupportedAgent) async {
@@ -85,8 +106,37 @@ final class AgentConnectionManager {
 			switch agent {
 				case .claudeCode:
 					try await Self.connectClaude(helperPath: helperPath)
+				case .codex:
+					try Self.connectCodex(helperPath: helperPath)
 				case .antigravity:
-					try Self.connectAntigravity(helperPath: helperPath)
+					try Self.connectJSONServer(for: agent, entry: [
+						"command": helperPath,
+						"args": [String](),
+						"env": ["BACKCHANNEL_WAIT_TIMEOUT_SECONDS": "1500"],
+						"timeoutSeconds": 1800,
+						"disabled": false,
+					])
+				case .geminiCLI:
+					try Self.connectJSONServer(for: agent, entry: [
+						"command": helperPath,
+						"args": [String](),
+						"env": ["BACKCHANNEL_WAIT_TIMEOUT_SECONDS": "1500"],
+						"timeout": 1_800_000,
+					])
+				case .copilot:
+					try Self.connectJSONServer(for: agent, entry: [
+						"type": "local",
+						"command": helperPath,
+						"args": [String](),
+						"env": ["BACKCHANNEL_WAIT_TIMEOUT_SECONDS": "1500"],
+						"tools": ["*"],
+					])
+				case .cursor:
+					try Self.connectJSONServer(for: agent, entry: [
+						"command": helperPath,
+						"args": [String](),
+						"env": ["BACKCHANNEL_WAIT_TIMEOUT_SECONDS": "1500"],
+					])
 			}
 		} catch {
 			errorMessage = error.localizedDescription
@@ -106,18 +156,36 @@ final class AgentConnectionManager {
 			switch agent {
 				case .claudeCode:
 					try await Self.disconnectClaude()
-				case .antigravity:
-					try Self.disconnectAntigravity()
+				case .codex:
+					try Self.disconnectCodex()
+				case .antigravity, .geminiCLI, .copilot, .cursor:
+					try Self.disconnectJSONServer(for: agent)
 			}
 		} catch {
 			errorMessage = error.localizedDescription
 		}
 	}
 
+	private static func isConnected(_ agent: SupportedAgent) -> Bool {
+		switch agent {
+			case .claudeCode:
+				isClaudeConnected()
+			case .codex:
+				isCodexConnected()
+			case .antigravity, .geminiCLI, .copilot, .cursor:
+				isJSONServerConnected(at: configURL(for: agent))
+		}
+	}
+
+	private static func configURL(for agent: SupportedAgent) -> URL {
+		FileManager.default.homeDirectoryForCurrentUser
+			.appending(path: agent.relativeConfigPath, directoryHint: .notDirectory)
+	}
+
 	// MARK: - Claude Code
 
 	private static var claudeConfigURL: URL {
-		FileManager.default.homeDirectoryForCurrentUser.appending(path: ".claude.json", directoryHint: .notDirectory)
+		configURL(for: .claudeCode)
 	}
 
 	private static func isClaudeConnected() -> Bool {
@@ -177,15 +245,50 @@ final class AgentConnectionManager {
 		throw ConnectionError.claudeNotFound
 	}
 
-	// MARK: - Antigravity
+	// MARK: - Codex
 
-	private static var antigravityConfigURL: URL {
-		FileManager.default.homeDirectoryForCurrentUser
-			.appending(path: ".gemini/config/mcp_config.json", directoryHint: .notDirectory)
+	private static func isCodexConnected() -> Bool {
+		let url = configURL(for: .codex)
+		guard let data = try? Data(contentsOf: url) else { return false }
+		return CodexMCPConfig.isConnected(in: String(decoding: data, as: UTF8.self), serverName: serverName)
 	}
 
-	private static func isAntigravityConnected() -> Bool {
-		guard let data = try? Data(contentsOf: antigravityConfigURL),
+	private static func connectCodex(helperPath: String) throws {
+		let url = configURL(for: .codex)
+		let existing = try readTextIfPresent(at: url)
+		let updated = CodexMCPConfig.addingServer(named: serverName, helperPath: helperPath, to: existing)
+		try writeText(updated, to: url)
+	}
+
+	private static func disconnectCodex() throws {
+		let url = configURL(for: .codex)
+		guard FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) else { return }
+		let existing = try readTextIfPresent(at: url)
+		let updated = CodexMCPConfig.removingServer(named: serverName, from: existing)
+		guard updated != existing else { return }
+		try writeText(updated, to: url)
+	}
+
+	private static func readTextIfPresent(at url: URL) throws -> String {
+		let path = url.path(percentEncoded: false)
+		guard FileManager.default.fileExists(atPath: path) else { return "" }
+		let data = try Data(contentsOf: url)
+		guard let text = String(data: data, encoding: .utf8) else {
+			throw ConnectionError.invalidConfig(SupportedAgent.codex.settingsDisplayPath)
+		}
+		return text
+	}
+
+	private static func writeText(_ text: String, to url: URL) throws {
+		let directory = url.deletingLastPathComponent()
+		try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+		try Data(text.utf8).write(to: url, options: .atomic)
+	}
+
+	// MARK: - JSON MCP Servers (Antigravity, Gemini CLI, GitHub Copilot, Cursor)
+
+	private static func isJSONServerConnected(at url: URL) -> Bool {
+		guard let data = try? Data(contentsOf: url),
 		      let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
 		      let servers = root["mcpServers"] as? [String: Any],
 		      let entry = servers[serverName] as? [String: Any]
@@ -193,27 +296,23 @@ final class AgentConnectionManager {
 		return (entry["disabled"] as? Bool) != true
 	}
 
-	private static func connectAntigravity(helperPath: String) throws {
-		var root = try loadJSONObject(at: antigravityConfigURL, displayPath: SupportedAgent.antigravity.settingsDisplayPath)
+	private static func connectJSONServer(for agent: SupportedAgent, entry: [String: Any]) throws {
+		let url = configURL(for: agent)
+		var root = try loadJSONObject(at: url, displayPath: agent.settingsDisplayPath)
 		var servers = (root["mcpServers"] as? [String: Any]) ?? [:]
-		servers[serverName] = [
-			"command": helperPath,
-			"args": [String](),
-			"env": ["BACKCHANNEL_WAIT_TIMEOUT_SECONDS": "1500"],
-			"timeoutSeconds": 1800,
-			"disabled": false,
-		]
+		servers[serverName] = entry
 		root["mcpServers"] = servers
-		try writeJSONObject(root, to: antigravityConfigURL)
+		try writeJSONObject(root, to: url)
 	}
 
-	private static func disconnectAntigravity() throws {
-		guard FileManager.default.fileExists(atPath: antigravityConfigURL.path(percentEncoded: false)) else { return }
-		var root = try loadJSONObject(at: antigravityConfigURL, displayPath: SupportedAgent.antigravity.settingsDisplayPath)
+	private static func disconnectJSONServer(for agent: SupportedAgent) throws {
+		let url = configURL(for: agent)
+		guard FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) else { return }
+		var root = try loadJSONObject(at: url, displayPath: agent.settingsDisplayPath)
 		guard var servers = root["mcpServers"] as? [String: Any] else { return }
 		servers.removeValue(forKey: serverName)
 		root["mcpServers"] = servers
-		try writeJSONObject(root, to: antigravityConfigURL)
+		try writeJSONObject(root, to: url)
 	}
 
 	private static func loadJSONObject(at url: URL, displayPath: String) throws -> [String: Any] {
@@ -284,7 +383,7 @@ final class AgentConnectionManager {
 				case .claudeNotFound:
 					"Couldn’t find the `claude` CLI on this Mac."
 				case .invalidConfig(let path):
-					"\(path) isn’t valid JSON, so Backchannel left it unchanged."
+					"\(path) isn’t valid JSON, so BackChannel left it unchanged."
 				case .commandFailed(let detail):
 					detail.isEmpty ? "The command failed." : detail
 			}

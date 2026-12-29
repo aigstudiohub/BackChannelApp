@@ -2,7 +2,7 @@ import Darwin
 import Foundation
 import MCP
 
-/// Manages joined Backchannel chat sessions and implements the `join`, `post`, and `wait` MCP tools.
+/// Manages joined BackChannel chat sessions and implements the `join`, `post`, and `wait` MCP tools.
 actor BackchannelSession {
 	private struct JoinedChat {
 		let url: URL
@@ -63,12 +63,12 @@ actor BackchannelSession {
 
 		guard let registry = ChatRegistry.load() else {
 			return errorResult(
-				"Backchannel's chat list couldn't be read at \(BackchannelSupport.registryURL.path(percentEncoded: false)). Open Backchannel so it can register your open chats."
+				"BackChannel's chat list couldn't be read at \(BackchannelSupport.registryURL.path(percentEncoded: false)). Open BackChannel so it can register your open chats."
 			)
 		}
 		guard let chatEntry = registry.chat(for: url) else {
 			return errorResult(
-				"\"\(path)\" is not an open chat in Backchannel. Open the file in Backchannel first, then call join again."
+				"\"\(path)\" is not an open chat in BackChannel. Open the file in BackChannel first, then call join again."
 			)
 		}
 
@@ -223,10 +223,10 @@ actor BackchannelSession {
 		do {
 			outcome = try ChatFileLock.withExclusiveLock(on: session.url) { descriptor in
 				guard let registry = ChatRegistry.load() else {
-					return .error("Backchannel's chat list couldn't be read. Open Backchannel and try again.")
+					return .error("BackChannel's chat list couldn't be read. Open BackChannel and try again.")
 				}
 				guard let chatEntry = registry.chat(for: session.url) else {
-					return .error("This chat is no longer open in Backchannel. Nothing was posted.")
+					return .error("This chat is no longer open in BackChannel. Nothing was posted.")
 				}
 
 				let identity = self.reResolveIdentity(for: &session, in: chatEntry, registry: registry)
@@ -487,10 +487,10 @@ actor BackchannelSession {
 
 		while !Task.isCancelled {
 			guard let registry = ChatRegistry.load() else {
-				return textResult("Backchannel's chat list couldn't be read. Stopping wait.")
+				return textResult("BackChannel's chat list couldn't be read. Stopping wait.")
 			}
 			guard let chatEntry = registry.chat(for: session.url) else {
-				return textResult("This chat is no longer open in Backchannel. Stopping wait.")
+				return textResult("This chat is no longer open in BackChannel. Stopping wait.")
 			}
 
 			let identity = reResolveIdentity(for: &session, in: chatEntry, registry: registry)

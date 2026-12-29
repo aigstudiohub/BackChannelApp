@@ -48,14 +48,14 @@ enum BackChannelHelperMain {
 
 		let session = BackchannelSession(statusWriter: statusWriter)
 		let server = Server(
-			info: Implementation(name: "backchannel", version: "1.0.0", title: "Backchannel"),
+			info: Implementation(name: "backchannel", version: "1.0.0", title: "BackChannel"),
 			instructions: "Use join once with the chat file path and your name, post to send messages safely under the file lock, and wait to listen for new replies."
 		)
 
 		await server.addTool(
 			Tool(
 				name: "join",
-				description: "Join an open Backchannel discussion file under your assigned name and read the conversation so far.",
+				description: "Join an open BackChannel discussion file under your assigned name and read the conversation so far.",
 				inputSchema: [
 					"type": "object",
 					"properties": [
@@ -75,7 +75,7 @@ enum BackChannelHelperMain {
 		await server.addTool(
 			Tool(
 				name: "post",
-				description: "Post a message to the joined Backchannel discussion file under an exclusive lock. If someone else posted since your marker, nothing is posted and the missed messages are returned instead.",
+				description: "Post a message to the joined BackChannel discussion file under an exclusive lock. If someone else posted since your marker, nothing is posted and the missed messages are returned instead.",
 				inputSchema: [
 					"type": "object",
 					"properties": [
@@ -100,7 +100,7 @@ enum BackChannelHelperMain {
 		await server.addTool(
 			Tool(
 				name: "wait",
-				description: "Wait until someone else posts in the joined Backchannel discussion file, the user ends the discussion, or the timeout expires.",
+				description: "Wait until someone else posts in the joined BackChannel discussion file, the user ends the discussion, or the timeout expires.",
 				inputSchema: [
 					"type": "object",
 					"properties": [

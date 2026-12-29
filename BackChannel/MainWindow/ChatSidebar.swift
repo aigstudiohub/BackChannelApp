@@ -69,24 +69,12 @@ struct ChatSidebar: View {
 		.onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
 			dateRefreshCount += 1
 		}
-		.toolbar {
-			ToolbarItemGroup {
-				Button("Open", systemImage: "folder") {
-					windows.chooseChat()
-				}
-				.help("Open a discussion file")
-				Button("New Chat", systemImage: "square.and.pencil") {
-					windows.showNewChat()
-				}
-				.help("Create a chat")
-			}
-		}
 	}
 
 	@ViewBuilder
 	private var chatSection: some View {
 		let chats = activity.sorted(openChats.chats) { $0.url }
-		Section("Chats") {
+		Section {
 			if chats.isEmpty {
 				Text("No chats")
 					.foregroundStyle(.secondary)
@@ -96,7 +84,19 @@ struct ChatSidebar: View {
 				ChatListRow(chat: chat, changeDate: activity.dates[chat.url])
 					.tag(Item.chat(chat.id))
 			}
+		} header: {
+			HStack(spacing: 4) {
+				Text("Chats")
+				Spacer(minLength: 0)
+				IconButton(title: "Open", systemImage: "folder", help: "Open a discussion file") {
+					windows.chooseChat()
+				}
+				IconButton(title: "New Chat", systemImage: "square.and.pencil", help: "Create a chat") {
+					windows.showNewChat()
+				}
+			}
 		}
+		.collapsible(false)
 	}
 }
 
